@@ -1,179 +1,107 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-   <title>Video Downloader - YouTube, TikTok & Facebook</title>
-<meta name="google-site-verification" content="Wz4Pi7kqP2LdorQ9n95q5V2VkOJilZZJ73QHB_5Rai0" />   
-    <style>
-      <title>Media Downloader - Free YouTube, TikTok & Facebook Video Downloader</title>
-<meta name="description" content="Download high-quality videos from YouTube, TikTok without watermark, and Facebook for free. Fast, easy, and safe online video downloader.">
-<meta name="keywords" content="video downloader, media downloader, youtube video downloader, tiktok downloader without watermark, facebook video download">
-       
-    <h2>How to Download Videos Online?</h2>
-    <p>Media Downloader makes it super easy to save your favorite videos directly to your phone or computer. Just follow these three simple steps:</p>
-    <ol>
-        <li><strong>Copy the Video Link:</strong> Open YouTube, TikTok, or Facebook and copy the URL of the video you want to save.</li>
-        <li><strong>Paste the URL:</strong> Paste the copied link into the input box above on our website.</li>
-        <li><strong>Click Get Video:</strong> Press the "Get Video" button and choose your preferred video quality to start downloading immediately.</li>
-    </ol>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Google Search Console Verification Tag -->
+    <meta name="google-site-verification" content="google8a06968c8af0ffab" />
+    
+    <!-- SEO Meta Tags -->
+    <title>Media Downloader - Free YouTube, TikTok & Facebook Video Downloader</title>
+    <meta name="description" content="Download high-quality videos from YouTube, TikTok without watermark, and Facebook for free. Fast, easy, and safe online video downloader.">
+    <meta name="keywords" content="video downloader, media downloader, youtube video downloader, tiktok downloader without watermark, facebook video download">
+    <meta name="robots" content="index, follow">
 
-    <h2>Why Use Our Media Downloader?</h2>
-    <p>Our free online video downloader supports multiple platforms including YouTube, TikTok (without watermark), and Facebook. You do not need to install any software or create an account. It works smoothly on all mobile browsers and desktop devices with fast download speeds.</p>
-</div>
-       
-       * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    <style>
         body {
-            background: #f0f2f5;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
             padding: 20px;
-        }
-        .container {
-            background: #ffffff;
-            width: 100%;
-            max-width: 550px;
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
             text-align: center;
         }
-        h2 { color: #1a1a1a; margin-bottom: 8px; font-size: 24px; }
-        p.subtitle { color: #666; font-size: 14px; margin-bottom: 24px; }
-        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
-        input {
-            flex: 1;
-            padding: 12px 15px;
-            font-size: 15px;
-            border: 2px solid #e1e4e8;
-            border-radius: 8px;
-            outline: none;
-            transition: border-color 0.2s;
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
         }
-        input:focus { border-color: #007bff; }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        p.subtitle {
+            color: #7f8c8d;
+            margin-bottom: 25px;
+        }
+        input[type="text"] {
+            width: 80%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
         button {
-            padding: 12px 20px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            background: #007bff;
+            background-color: #007bff;
             color: white;
             border: none;
-            border-radius: 8px;
-            transition: background 0.2s;
+            padding: 12px 25px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
         }
-        button:hover { background: #0056b3; }
-        button:disabled { background: #99c2ff; cursor: not-allowed; }
-        #result { margin-top: 20px; }
-        .error { color: #d93025; background: #fce8e6; padding: 10px; border-radius: 6px; font-size: 14px; }
-        .loader { color: #555; font-size: 15px; }
-        .video-card {
-            border-top: 1px solid #eee;
-            padding-top: 20px;
-            margin-top: 10px;
+        button:hover {
+            background-color: #0056b3;
         }
-        .video-card img {
-            width: 100%;
-            max-width: 320px;
-            border-radius: 8px;
-            margin-bottom: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        .seo-content {
+            max-width: 700px;
+            margin: 40px auto;
+            padding: 25px;
+            background: #fff;
+            border-radius: 10px;
+            text-align: left;
+            line-height: 1.6;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
         }
-        .video-card h3 { font-size: 17px; color: #222; margin-bottom: 15px; line-height: 1.4; }
-        .formats { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-        .format-btn {
-            display: inline-block;
-            padding: 10px 16px;
-            background: #28a745;
-            color: white;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: 600;
-            border-radius: 6px;
-            transition: background 0.2s;
-        }
-        .format-btn:hover { background: #218838; }
-        @media (max-width: 480px) {
-            .input-group { flex-direction: column; }
-            button { width: 100%; }
+        .seo-content h2 {
+            color: #2c3e50;
+            font-size: 20px;
+            margin-top: 20px;
         }
     </style>
 </head>
 <body>
+
     <div class="container">
-        <h2>Video Downloader</h2>
+        <h1>Video Downloader</h1>
         <p class="subtitle">Download videos from YouTube, TikTok & Facebook</p>
         
-        <div class="input-group">
-            <input type="text" id="url" placeholder="Paste video link here..." onkeypress="if(event.key==='Enter') getInfo()">
-            <button id="fetchBtn" onclick="getInfo()">Get Video</button>
-        </div>
-        
-        <div id="result"></div>
+        <form action="/download" method="POST">
+            <input type="text" name="url" placeholder="Paste video link here..." required>
+            <br>
+            <button type="submit">Get Video</button>
+        </form>
     </div>
 
-    <script>
-        async function getInfo() {
-            const urlInput = document.getElementById('url');
-            const btn = document.getElementById('fetchBtn');
-            const resDiv = document.getElementById('result');
-            const url = urlInput.value.trim();
+    <!-- SEO & Helpful Content Section -->
+    <div class="seo-content">
+        <h2>How to Download Videos Online?</h2>
+        <p>Media Downloader makes it super easy to save your favorite videos directly to your phone or computer. Just follow these three simple steps:</p>
+        <ol>
+            <li><strong>Copy the Video Link:</strong> Open YouTube, TikTok, or Facebook and copy the URL of the video you want to save.</li>
+            <li><strong>Paste the URL:</strong> Paste the copied link into the input box above on our website.</li>
+            <li><strong>Click Get Video:</strong> Press the "Get Video" button to start downloading your video immediately.</li>
+        </ol>
 
-            if (!url) {
-                resDiv.innerHTML = '<div class="error">Please paste a video link first.</div>';
-                return;
-            }
+        <h2>Why Use Our Media Downloader?</h2>
+        <p>Our free online video downloader supports multiple platforms including YouTube, TikTok (without watermark), and Facebook. You do not need to install any software or create an account. It works smoothly on all mobile browsers and desktop devices with fast download speeds.</p>
+    </div>
 
-            btn.disabled = true;
-            btn.innerText = "Fetching...";
-            resDiv.innerHTML = '<p class="loader">Fetching video details, please wait...</p>';
-
-            try {
-                const response = await fetch('/api/info', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ url })
-                });
-                const data = await response.json();
-
-                if (!response.ok) {
-                    resDiv.innerHTML = `<div class="error">${data.error || 'Something went wrong.'}</div>`;
-                    return;
-                }
-
-                let html = `<div class="video-card">`;
-                if (data.thumbnail) {
-                    html += `<img src="${data.thumbnail}" alt="Thumbnail">`;
-                }
-                html += `<h3>${data.title || 'Video'}</h3><div class="formats">`;
-                
-                data.formats.forEach(f => {
-                    html += `<a class="format-btn" href="/api/download?url=${encodeURIComponent(url)}&format_id=${encodeURIComponent(f.id)}">Download ${f.label}</a>`;
-                });
-                
-                html += `</div></div>`;
-                resDiv.innerHTML = html;
-            } catch (err) {
-                resDiv.innerHTML = '<div class="error">Network error. Please try again.</div>';
-            } finally {
-                btn.disabled = false;
-                btn.innerText = "Get Video";
-            }
-        }
-       <div style="max-width: 700px; margin: 40px auto; padding: 20px; text-align: left; font-family: sans-serif; line-height: 1.6; color: #333;">
-    <h2>How to Download Videos Online?</h2>
-    <p>Media Downloader makes it super easy to save your favorite videos directly to your phone or computer. Just follow these three simple steps:</p>
-    <ol>
-        <li><strong>Copy the Video Link:</strong> Open YouTube, TikTok, or Facebook and copy the URL of the video you want to save.</li>
-        <li><strong>Paste the URL:</strong> Paste the copied link into the input box above on our website.</li>
-        <li><strong>Click Get Video:</strong> Press the "Get Video" button and choose your preferred video quality to start downloading immediately.</li>
-    </ol>
-
-    <h2>Why Use Our Media Downloader?</h2>
-    <p>Our free online video downloader supports multiple platforms including YouTube, TikTok (without watermark), and Facebook. You do not need to install any software or create an account. It works smoothly on all mobile browsers and desktop devices with fast download speeds.</p>
-</div>
-       
-    </script>
 </body>
-  </html>
-  
+   </html>
+   
