@@ -14,78 +14,37 @@
     <meta name="robots" content="index, follow">
 
     <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f4f7f6;
-            color: #333;
-            margin: 0;
-            padding: 20px;
-            text-align: center;
-        }
-        .container {
-            max-width: 600px;
-            margin: 40px auto;
-            background: #fff;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-        }
-        h1 {
-            color: #2c3e50;
-            margin-bottom: 10px;
-        }
-        p.subtitle {
-            color: #7f8c8d;
-            margin-bottom: 25px;
-        }
-        input[type="text"] {
-            width: 80%;
-            padding: 12px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            font-size: 16px;
-            margin-bottom: 15px;
-        }
-        button {
-            background-color: #007bff;
-            color: white;
-            border: none;
-            padding: 12px 25px;
-            font-size: 16px;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-        button:hover {
-            background-color: #0056b3;
-        }
-        .seo-content {
-            max-width: 700px;
-            margin: 40px auto;
-            padding: 25px;
-            background: #fff;
-            border-radius: 10px;
-            text-align: left;
-            line-height: 1.6;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-        }
-        .seo-content h2 {
-            color: #2c3e50;
-            font-size: 20px;
-            margin-top: 20px;
-        }
+        body { font-family: system-ui, -apple-system, sans-serif; background: #f4f7f6; color: #333; margin: 0; padding: 20px; text-align: center; }
+        .container { max-width: 600px; margin: 30px auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        input[type="text"] { width: 85%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; margin-bottom: 15px; }
+        button { background: #007bff; color: #fff; border: none; padding: 12px 24px; font-size: 16px; border-radius: 6px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        #result { margin-top: 25px; display: none; }
+        #thumb { max-width: 100%; border-radius: 8px; margin-bottom: 10px; }
+        .fmt-btn { display: inline-block; margin: 5px; padding: 10px 16px; background: #28a745; color: #fff; text-decoration: none; border-radius: 5px; font-size: 14px; }
+        .fmt-btn:hover { background: #218838; }
+        #error { color: #dc3545; margin-top: 15px; font-weight: 500; }
+        .seo-content { max-width: 700px; margin: 30px auto; padding: 25px; background: #fff; border-radius: 12px; text-align: left; line-height: 1.6; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .seo-content h2 { color: #2c3e50; font-size: 20px; }
     </style>
 </head>
 <body>
 
     <div class="container">
         <h1>Video Downloader</h1>
-        <p class="subtitle">Download videos from YouTube, TikTok & Facebook</p>
+        <p>Download videos from YouTube, TikTok & Facebook</p>
         
-        <form action="/download" method="POST">
-            <input type="text" name="url" placeholder="Paste video link here..." required>
-            <br>
-            <button type="submit">Get Video</button>
-        </form>
+        <input type="text" id="videoUrl" placeholder="Paste YouTube, TikTok or Facebook link..." required>
+        <br>
+        <button id="fetchBtn" onclick="getVideoInfo()">Get Video</button>
+        
+        <div id="error"></div>
+
+        <div id="result">
+            <img id="thumb" src="" alt="Thumbnail">
+            <h3 id="title"></h3>
+            <div id="formats"></div>
+        </div>
     </div>
 
     <!-- SEO & Helpful Content Section -->
@@ -95,13 +54,56 @@
         <ol>
             <li><strong>Copy the Video Link:</strong> Open YouTube, TikTok, or Facebook and copy the URL of the video you want to save.</li>
             <li><strong>Paste the URL:</strong> Paste the copied link into the input box above on our website.</li>
-            <li><strong>Click Get Video:</strong> Press the "Get Video" button to start downloading your video immediately.</li>
+            <li><strong>Click Get Video:</strong> Press the "Get Video" button and choose your preferred video quality to start downloading immediately.</li>
         </ol>
 
         <h2>Why Use Our Media Downloader?</h2>
         <p>Our free online video downloader supports multiple platforms including YouTube, TikTok (without watermark), and Facebook. You do not need to install any software or create an account. It works smoothly on all mobile browsers and desktop devices with fast download speeds.</p>
     </div>
 
+    <script>
+        async function getVideoInfo() {
+            const url = document.getElementById('videoUrl').value.trim();
+            const errorDiv = document.getElementById('error');
+            const resultDiv = document.getElementById('result');
+            const btn = document.getElementById('fetchBtn');
+
+            if (!url) return;
+            errorDiv.textContent = '';
+            resultDiv.style.display = 'none';
+            btn.textContent = 'Loading...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/info', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Failed to fetch video');
+
+                document.getElementById('thumb').src = data.thumbnail || '';
+                document.getElementById('title').textContent = data.title || 'Video';
+                
+                const fmtDiv = document.getElementById('formats');
+                fmtDiv.innerHTML = '';
+                data.formats.forEach(f => {
+                    const a = document.createElement('a');
+                    a.className = 'fmt-btn';
+                    a.href = `/api/download?url=${encodeURIComponent(url)}&format_id=${encodeURIComponent(f.id)}`;
+                    a.textContent = `Download ${f.label}${f.watermark ? ' (Watermark)' : ''}`;
+                    fmtDiv.appendChild(a);
+                });
+                resultDiv.style.display = 'block';
+            } catch (err) {
+                errorDiv.textContent = err.message;
+            } finally {
+                btn.textContent = 'Get Video';
+                btn.disabled = false;
+            }
+        }
+    </script>
+
 </body>
-   </html>
-   
+</html>
