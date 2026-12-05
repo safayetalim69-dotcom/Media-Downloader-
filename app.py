@@ -1,6 +1,6 @@
 import re, time
 from collections import defaultdict
-from urllib.parse import urlparse
+from urllib.parse import urlparse, quote
 
 import requests
 import yt_dlp
@@ -9,8 +9,7 @@ from flask import Flask, Response, jsonify, render_template, request, stream_wit
 app = Flask(__name__)
 
 ALLOWED = ("youtube.com", "youtu.be", "tiktok.com", "facebook.com", "fb.watch", "fb.com")
-hits = defaultdict(list)  # ip -> timestamps (simple rate limit)
-
+hits = defaultdict(list)
 
 def allowed(url):
     parsed = urlparse(url)
@@ -19,22 +18,23 @@ def allowed(url):
     host = (parsed.hostname or "").lower()
     return any(host == d or host.endswith("." + d) for d in ALLOWED)
 
-
 def too_many(ip, limit=15, window=60):
     now = time.time()
     hits[ip] = [t for t in hits[ip] if now - t < window]
     hits[ip].append(now)
     return len(hits[ip]) > limit
 
-
 def extract(url):
-    opts = {"quiet": True, "noplaylist": True, "skip_download": True}
+    opts = {
+        "quiet": True,
+        "noplaylist": True,
+        "skip_download": True,
+        "nocheckcertificate": True,
+    }
     with yt_dlp.YoutubeDL(opts) as ydl:
         return ydl.extract_info(url, download=False)
 
-
 def playable(info):
-    """Formats that have both video and audio, watermarked ones last."""
     out = []
     for f in info.get("formats", []):
         if f.get("vcodec") in (None, "none") or f.get("acodec") in (None, "none"):
@@ -51,11 +51,9 @@ def playable(info):
     out.sort(key=lambda x: (x["watermark"], -x["height"]))
     return out
 
-
 @app.get("/")
 def index():
     return render_template("index.html")
-
 
 @app.post("/api/info")
 def info():
@@ -74,7 +72,6 @@ def info():
     return jsonify(title=data.get("title"), thumbnail=data.get("thumbnail"),
                    duration=data.get("duration"), formats=formats)
 
-
 @app.get("/api/download")
 def download():
     if too_many(request.remote_addr):
@@ -86,16 +83,28 @@ def download():
     try:
         data = extract(url)
         fmt = next(f for f in data["formats"] if f["format_id"] == fid)
-    except Exception:
-        return "Could not fetch this format", 422
-    upstream = requests.get(fmt["url"], headers=fmt.get("http_headers", {}), stream=True, timeout=20)
-    name = re.sub(r"[^\w\- ]+", "", data.get("title") or "video")[:80].strip() or "video"
-    headers = {"Content-Disposition": f'attachment; filename="{name}.{fmt.get("ext", "mp4")}"'}
+        upstream = requests.get(fmt["url"], headers=fmt.get("http_headers", {}), stream=True, timeout=30)
+        upstream.raise_for_status()
+    except Exception as e:
+        return f"Download failed: {str(e)}", 422
+
+    raw_title = data.get("title") or "video"
+    ascii_name = re.sub(r"[^a-zA-Z0-9\-_ ]+", "", raw_title)[:60].strip() or "video"
+    utf8_name = quote(re.sub(r'[\\/*?:"<>|]', "", raw_title)[:60].strip() or "video")
+    ext = fmt.get("ext", "mp4")
+
+    headers = {
+        "Content-Disposition": f"attachment; filename=\"{ascii_name}.{ext}\"; filename*=UTF-8''{utf8_name}.{ext}"
+    }
     if upstream.headers.get("Content-Length"):
         headers["Content-Length"] = upstream.headers["Content-Length"]
-    return Response(stream_with_context(upstream.iter_content(64 * 1024)),
-                    content_type=upstream.headers.get("Content-Type", "video/mp4"), headers=headers)
 
+    return Response(
+        stream_with_context(upstream.iter_content(64 * 1024)),
+        content_type=upstream.headers.get("Content-Type", "video/mp4"),
+        headers=headers
+    )
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
+
