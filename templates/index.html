@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Downloader - YouTube, TikTok & Facebook</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 550px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+        h2 { color: #1a1a1a; margin-bottom: 8px; font-size: 24px; }
+        p.subtitle { color: #666; font-size: 14px; margin-bottom: 24px; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input {
+            flex: 1;
+            padding: 12px 15px;
+            font-size: 15px;
+            border: 2px solid #e1e4e8;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus { border-color: #007bff; }
+        button {
+            padding: 12px 20px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #99c2ff; cursor: not-allowed; }
+        #result { margin-top: 20px; }
+        .error { color: #d93025; background: #fce8e6; padding: 10px; border-radius: 6px; font-size: 14px; }
+        .loader { color: #555; font-size: 15px; }
+        .video-card {
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+            margin-top: 10px;
+        }
+        .video-card img {
+            width: 100%;
+            max-width: 320px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .video-card h3 { font-size: 17px; color: #222; margin-bottom: 15px; line-height: 1.4; }
+        .formats { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+        .format-btn {
+            display: inline-block;
+            padding: 10px 16px;
+            background: #28a745;
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+        .format-btn:hover { background: #218838; }
+        @media (max-width: 480px) {
+            .input-group { flex-direction: column; }
+            button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Video Downloader</h2>
+        <p class="subtitle">Download videos from YouTube, TikTok & Facebook</p>
+        
+        <div class="input-group">
+            <input type="text" id="url" placeholder="Paste video link here..." onkeypress="if(event.key==='Enter') getInfo()">
+            <button id="fetchBtn" onclick="getInfo()">Get Video</button>
+        </div>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function getInfo() {
+            const urlInput = document.getElementById('url');
+            const btn = document.getElementById('fetchBtn');
+            const resDiv = document.getElementById('result');
+            const url = urlInput.value.trim();
+
+            if (!url) {
+                resDiv.innerHTML = '<div class="error">Please paste a video link first.</div>';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "Fetching...";
+            resDiv.innerHTML = '<p class="loader">Fetching video details, please wait...</p>';
+
+            try {
+                const response = await fetch('/api/info', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    resDiv.innerHTML = `<div class="error">${data.error || 'Something went wrong.'}</div>`;
+                    return;
+                }
+
+                let html = `<div class="video-card">`;
+                if (data.thumbnail) {
+                    html += `<img src="${data.thumbnail}" alt="Thumbnail">`;
+                }
+                html += `<h3>${data.title || 'Video'}</h3><div class="formats">`;
+                
+                data.formats.forEach(f => {
+                    html += `<a class="format-btn" href="/api/download?url=${encodeURIComponent(url)}&format_id=${encodeURIComponent(f.id)}">Download ${f.label}</a>`;
+                });
+                
+                html += `</div></div>`;
+                resDiv.innerHTML = html;
+            } catch (err) {
+                resDiv.innerHTML = '<div class="error">Network error. Please try again.</div>';
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Get Video";
+            }
+        }
+    </script>
+</body>
+  </html>
+  
