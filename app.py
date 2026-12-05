@@ -1,10 +1,9 @@
-import re, time
+import os, re, tempfile, time
 from collections import defaultdict
 from urllib.parse import urlparse, quote
 
-import requests
 import yt_dlp
-from flask import Flask, Response, jsonify, render_template, request, stream_with_context
+from flask import Flask, after_this_request, jsonify, render_template, request, send_file
 
 app = Flask(__name__)
 
@@ -78,33 +77,47 @@ def download():
         return "Too many requests", 429
     url = request.args.get("url", "")
     fid = request.args.get("format_id", "")
-    if not allowed(url):
+    if not allowed(url) or not fid:
         return "Bad link", 400
+
+    tmp_dir = tempfile.mkdtemp()
+    out_tmpl = os.path.join(tmp_dir, "video.%(ext)s")
+    opts = {
+        "quiet": True,
+        "noplaylist": True,
+        "nocheckcertificate": True,
+        "format": fid,
+        "outtmpl": out_tmpl,
+    }
+
     try:
-        data = extract(url)
-        fmt = next(f for f in data["formats"] if f["format_id"] == fid)
-        upstream = requests.get(fmt["url"], headers=fmt.get("http_headers", {}), stream=True, timeout=30)
-        upstream.raise_for_status()
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            data = ydl.extract_info(url, download=True)
+            filepath = ydl.prepare_filename(data)
     except Exception as e:
         return f"Download failed: {str(e)}", 422
+
+    @after_this_request
+    def cleanup(response):
+        try:
+            if os.path.exists(filepath):
+                os.remove(filepath)
+            os.rmdir(tmp_dir)
+        except Exception:
+            pass
+        return response
 
     raw_title = data.get("title") or "video"
     ascii_name = re.sub(r"[^a-zA-Z0-9\-_ ]+", "", raw_title)[:60].strip() or "video"
     utf8_name = quote(re.sub(r'[\\/*?:"<>|]', "", raw_title)[:60].strip() or "video")
-    ext = fmt.get("ext", "mp4")
+    ext = data.get("ext") or "mp4"
 
-    headers = {
-        "Content-Disposition": f"attachment; filename=\"{ascii_name}.{ext}\"; filename*=UTF-8''{utf8_name}.{ext}"
-    }
-    if upstream.headers.get("Content-Length"):
-        headers["Content-Length"] = upstream.headers["Content-Length"]
-
-    return Response(
-        stream_with_context(upstream.iter_content(64 * 1024)),
-        content_type=upstream.headers.get("Content-Type", "video/mp4"),
-        headers=headers
+    response = send_file(filepath, as_attachment=True, download_name=f"{ascii_name}.{ext}")
+    response.headers["Content-Disposition"] = (
+        f"attachment; filename=\"{ascii_name}.{ext}\"; filename*=UTF-8''{utf8_name}.{ext}"
     )
+    return response
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
-
+    
