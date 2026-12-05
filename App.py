@@ -1,0 +1,101 @@
+import re, time
+from collections import defaultdict
+from urllib.parse import urlparse
+
+import requests
+import yt_dlp
+from flask import Flask, Response, jsonify, render_template, request, stream_with_context
+
+app = Flask(__name__)
+
+ALLOWED = ("youtube.com", "youtu.be", "tiktok.com", "facebook.com", "fb.watch", "fb.com")
+hits = defaultdict(list)  # ip -> timestamps (simple rate limit)
+
+
+def allowed(url):
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        return False
+    host = (parsed.hostname or "").lower()
+    return any(host == d or host.endswith("." + d) for d in ALLOWED)
+
+
+def too_many(ip, limit=15, window=60):
+    now = time.time()
+    hits[ip] = [t for t in hits[ip] if now - t < window]
+    hits[ip].append(now)
+    return len(hits[ip]) > limit
+
+
+def extract(url):
+    opts = {"quiet": True, "noplaylist": True, "skip_download": True}
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        return ydl.extract_info(url, download=False)
+
+
+def playable(info):
+    """Formats that have both video and audio, watermarked ones last."""
+    out = []
+    for f in info.get("formats", []):
+        if f.get("vcodec") in (None, "none") or f.get("acodec") in (None, "none"):
+            continue
+        if not f.get("url") or f.get("protocol", "").startswith(("m3u8", "mpd")):
+            continue
+        note = (f.get("format_note") or "") + (f.get("format") or "")
+        out.append({
+            "id": f["format_id"],
+            "label": f"{f.get('height') or '?'}p {f.get('ext', 'mp4')}",
+            "height": f.get("height") or 0,
+            "watermark": "watermark" in note.lower(),
+        })
+    out.sort(key=lambda x: (x["watermark"], -x["height"]))
+    return out
+
+
+@app.get("/")
+def index():
+    return render_template("index.html")
+
+
+@app.post("/api/info")
+def info():
+    if too_many(request.remote_addr):
+        return jsonify(error="Too many requests. Wait a minute and try again."), 429
+    url = (request.get_json(silent=True) or {}).get("url", "").strip()
+    if not allowed(url):
+        return jsonify(error="Paste a YouTube, TikTok or Facebook link."), 400
+    try:
+        data = extract(url)
+    except Exception:
+        return jsonify(error="Could not read this link. It may be private or removed."), 422
+    formats = playable(data)
+    if not formats:
+        return jsonify(error="No downloadable format found for this video."), 422
+    return jsonify(title=data.get("title"), thumbnail=data.get("thumbnail"),
+                   duration=data.get("duration"), formats=formats)
+
+
+@app.get("/api/download")
+def download():
+    if too_many(request.remote_addr):
+        return "Too many requests", 429
+    url = request.args.get("url", "")
+    fid = request.args.get("format_id", "")
+    if not allowed(url):
+        return "Bad link", 400
+    try:
+        data = extract(url)
+        fmt = next(f for f in data["formats"] if f["format_id"] == fid)
+    except Exception:
+        return "Could not fetch this format", 422
+    upstream = requests.get(fmt["url"], headers=fmt.get("http_headers", {}), stream=True, timeout=20)
+    name = re.sub(r"[^\w\- ]+", "", data.get("title") or "video")[:80].strip() or "video"
+    headers = {"Content-Disposition": f'attachment; filename="{name}.{fmt.get("ext", "mp4")}"'}
+    if upstream.headers.get("Content-Length"):
+        headers["Content-Length"] = upstream.headers["Content-Length"]
+    return Response(stream_with_context(upstream.iter_content(64 * 1024)),
+                    content_type=upstream.headers.get("Content-Type", "video/mp4"), headers=headers)
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
